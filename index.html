@@ -42,9 +42,10 @@ h2{font-size:15px;margin:18px 0 8px}
 <div class="w">
 <header>
  <div><h1>Dashboard Voucher Cashback</h1><div class="sub">AZko Asia Plaza Tasikmalaya · <span id="sync">Belum disinkronkan</span></div></div>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="rf">↻ Refresh data</button><label class="g" style="display:none"></label><button class="g" id="mn">⚙ Input Data</button></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="rf">↻ Refresh data</button><label class="g" style="display:none"></label><button class="g" id="mn">⚙ Input Data</button><button class="g" id="sk">SK Cashback</button></div>
 </header>
 <div id="pn" class="c" style="display:none;margin-bottom:12px"><label class="sub" for="lk">Input data: tempel link Google Sheets untuk mengganti sumber data</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="lk" type="url" style="flex:1;min-width:240px" placeholder="Tempel link Google Sheets"><button id="go">Hubungkan</button></div></div>
+<div id="skp" class="c" style="display:none;margin-bottom:12px"><h2 style="margin-top:0">SK Cashback: ketentuan mendapatkan voucher</h2><b>1. Periode program</b><div class="t" style="margin:8px 0"><table style="min-width:420px"><tr><th>Kegiatan</th><th>Periode</th></tr><tr><td>Penerbitan voucher</td><td>19–20 Desember 2026</td></tr><tr><td>Penerbitan voucher</td><td>24–27 Desember 2026</td></tr><tr><td>Penggunaan voucher</td><td>19 Desember 2026 – 10 Januari 2027</td></tr></table></div><p style="margin:0 0 14px">Transaksi di luar periode penerbitan tidak mendapatkan voucher cashback.</p><b>2. Tingkatan cashback</b><div class="t" style="margin:8px 0 0"><table style="min-width:420px"><tr><th>Minimal belanja</th><th>Voucher cashback</th><th>Minimal belanja berikutnya</th></tr><tr><td>Rp1.000.000</td><td>Rp100.000</td><td>Rp200.000</td></tr><tr><td>Rp3.000.000</td><td>Rp300.000</td><td>Rp600.000</td></tr><tr><td>Rp5.000.000</td><td>Rp500.000</td><td>Rp1.000.000</td></tr><tr><td>Rp10.000.000</td><td>Rp1.000.000</td><td>Rp2.000.000</td></tr><tr><td>Rp15.000.000</td><td>Rp1.500.000</td><td>Rp3.000.000</td></tr></table></div></div>
 <div id="msg"></div>
 <div class="k" id="kpi"></div>
 <div class="f">
@@ -119,6 +120,7 @@ function csv(t){const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){con
 function setLink(u){const m=String(u).match(/\/d\/([a-zA-Z0-9_-]+)/);if(!m){msg("Link spreadsheet tidak valid.");return false}SID=m[1];const g=String(u).match(/[#&?]gid=(\d+)/);GID=g?g[1]:"";try{localStorage.setItem("azko_link",u)}catch(e){}return true}
 try{const s=localStorage.getItem("azko_link");if(s)setLink(s)}catch(e){}
 $("mn").onclick=()=>{const p=$("pn");p.style.display=p.style.display==="none"?"block":"none"};
+$("sk").onclick=()=>{const p=$("skp");p.style.display=p.style.display==="none"?"block":"none"};
 $("go").onclick=()=>{if(setLink($("lk").value.trim())){$("lk").value="";$("pn").style.display="none";V=[];T=[];render();load(true)}};
 $("lk").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("rf").onclick=()=>load(true);
