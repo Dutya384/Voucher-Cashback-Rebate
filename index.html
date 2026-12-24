@@ -71,8 +71,8 @@ h2{border-left:4px solid #c9a24d;font-family:Georgia,"Times New Roman",serif}
 <div id="msg"></div>
 <div class="k" id="kpi"></div>
 <div class="f">
- <div><label>Tanggal transaksi dari</label><input type="date" id="d1"></div>
- <div><label>Sampai</label><input type="date" id="d2"></div>
+ <div><label>Tgl transaksi penerbitan dari</label><input type="date" id="d1"></div>
+ <div><label>Tgl transaksi penerbitan sampai</label><input type="date" id="d2"></div>
  <div><label>Status</label><select id="st"><option value="">Semua</option><option>Sudah digunakan</option><option>Belum digunakan</option></select></div>
  <div><label>Member ID</label><input id="mid" placeholder="Card ID"></div>
  <div><label>Cari nama / receipt</label><input id="q" placeholder="Nama atau nomor receipt"></div>
@@ -112,7 +112,7 @@ function filt(){
   return(!d1||y>=+d1)&&(!d2||y<=+d2)&&(!st||s===st)&&(!m||v.tx.card.toLowerCase().includes(m))&&(!q||v.tx.name.toLowerCase().includes(q)||v.tx.id.toLowerCase().includes(q)||(v.use&&v.use.id.toLowerCase().includes(q)))})}
 function render(){
  const F=filt(),u=F.filter(v=>v.use).length,nu=F.length-u,pct=F.length?u/F.length*100:0,sum=a=>a.reduce((s,v)=>s+v.amt,0);
- const nm=T.filter(t=>!t.member&&ISSUE.includes(t.date.ymd)&&t.total>=TIERS[TIERS.length-1][0]).length;
+ const D1=$("d1").value.replace(/-/g,""),D2=$("d2").value.replace(/-/g,"");const nm=T.filter(t=>!t.member&&ISSUE.includes(t.date.ymd)&&t.total>=TIERS[TIERS.length-1][0]&&(!D1||t.date.ymd>=+D1)&&(!D2||t.date.ymd<=+D2)).length;
  $("kpi").innerHTML=[["Transaksi penerbitan voucher",F.length,""],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher diterbitkan",rp(sum(F)),F.length+" voucher"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
  const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
  const G=Object.values(g).sort((a,b)=>b.amt-a.amt);
@@ -145,7 +145,7 @@ $("sk").onclick=()=>{const p=$("skp");p.style.display=p.style.display==="none"?"
 $("go").onclick=()=>{if(setLink($("lk").value.trim())){$("lk").value="";$("pn").style.display="none";V=[];T=[];render();load(true)}};
 $("lk").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("rf").onclick=()=>load(true);
-["d1","d2","st","mid","q"].forEach(i=>$(i).addEventListener("input",render));
+["d1","d2","st","mid","q"].forEach(i=>["input","change","keyup"].forEach(ev=>$(i).addEventListener(ev,()=>render())));
 $("rs").onclick=()=>{["d1","d2","st","mid","q"].forEach(i=>$(i).value="");render()};
 $("tr").addEventListener("click",e=>{const r=e.target.closest("tr.cl");if(r){$("mid").value=r.dataset.c;render()}});
 render();load();setInterval(load,10000);
