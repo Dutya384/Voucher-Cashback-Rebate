@@ -78,6 +78,7 @@ h2{border-left:4px solid #c9a24d;font-family:Georgia,"Times New Roman",serif}
  <div><label>Cari nama / receipt</label><input id="q" placeholder="Nama atau nomor receipt"></div>
  <div><label>&nbsp;</label><button class="g" id="rs" style="width:100%">Reset filter</button></div>
 </div>
+<div id="fs" class="sub" style="margin:10px 0"></div>
 <h2>Detail penerbitan &amp; penggunaan voucher</h2>
 <div class="t"><table id="td"></table></div>
 <h2>Pelanggan penerima cashback <span class="sub">(klik baris untuk filter Member ID)</span></h2>
@@ -113,6 +114,7 @@ function filt(){
 function render(){
  const F=filt(),u=F.filter(v=>v.use).length,nu=F.length-u,pct=F.length?u/F.length*100:0,sum=a=>a.reduce((s,v)=>s+v.amt,0);
  const D1=$("d1").value.replace(/-/g,""),D2=$("d2").value.replace(/-/g,"");const nm=T.filter(t=>!t.member&&ISSUE.includes(t.date.ymd)&&t.total>=TIERS[TIERS.length-1][0]&&(!D1||t.date.ymd>=+D1)&&(!D2||t.date.ymd<=+D2)).length;
+ $("fs").textContent="Menampilkan "+F.length+" dari "+V.length+" voucher"+(F.length<V.length?" (filter aktif)":"");
  $("kpi").innerHTML=[["Transaksi penerbitan voucher",F.length,""],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher diterbitkan",rp(sum(F)),F.length+" voucher"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
  const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
  const G=Object.values(g).sort((a,b)=>b.amt-a.amt);
@@ -145,7 +147,7 @@ $("sk").onclick=()=>{const p=$("skp");p.style.display=p.style.display==="none"?"
 $("go").onclick=()=>{if(setLink($("lk").value.trim())){$("lk").value="";$("pn").style.display="none";V=[];T=[];render();load(true)}};
 $("lk").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("rf").onclick=()=>load(true);
-["d1","d2","st","mid","q"].forEach(i=>["input","change","keyup"].forEach(ev=>$(i).addEventListener(ev,()=>render())));
+document.querySelector(".f").addEventListener("input",()=>render());document.querySelector(".f").addEventListener("change",()=>render());document.querySelector(".f").addEventListener("keyup",()=>render());
 $("rs").onclick=()=>{["d1","d2","st","mid","q"].forEach(i=>$(i).value="");render()};
 $("tr").addEventListener("click",e=>{const r=e.target.closest("tr.cl");if(r){$("mid").value=r.dataset.c;render()}});
 render();load();setInterval(load,10000);
