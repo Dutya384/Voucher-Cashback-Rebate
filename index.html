@@ -58,6 +58,8 @@ header #rf{background:#c9a24d;color:#14213d;border-color:#c9a24d}
 .k .c b{font-family:Georgia,"Times New Roman",serif}
 .k .c:nth-child(1){--a:#b8903a}.k .c:nth-child(2){--a:#3f68a8}.k .c:nth-child(3){--a:#2f7f84}.k .c:nth-child(4){--a:#2e8b62}.k .c:nth-child(5){--a:#8a6a32}.k .c:nth-child(6){--a:#c07a2a}.k .c:nth-child(7){--a:#b8903a}.k .c:nth-child(8){--a:#9c3340}
 h2{border-left:4px solid #c9a24d;font-family:Georgia,"Times New Roman",serif}
+.k .c:nth-child(1){--a:#2f7f84}.k .c:nth-child(2){--a:#3f68a8}.k .c:nth-child(3){--a:#2e8b62}.k .c:nth-child(4){--a:#8a6a32}.k .c:nth-child(5){--a:#c07a2a}.k .c:nth-child(6){--a:#b8903a}.k .c:nth-child(7){--a:#9c3340}
+td button{padding:4px 10px;font-size:12px}td a{color:var(--pri);font-weight:600;margin-left:6px}td input{padding:5px 8px}
 </style>
 </head>
 <body>
@@ -79,7 +81,7 @@ h2{border-left:4px solid #c9a24d;font-family:Georgia,"Times New Roman",serif}
  <div><label>&nbsp;</label><button class="g" id="rs" style="width:100%">Reset filter</button></div>
 </div>
 <div id="fs" class="sub" style="margin:10px 0"></div>
-<h2>Detail penerbitan &amp; penggunaan voucher</h2>
+<h2>Detail penerbitan &amp; penggunaan voucher <span class="sub">(Nama &amp; No HP bisa diedit, tersimpan di browser ini)</span></h2>
 <div class="t"><table id="td"></table></div>
 <h2>Pelanggan penerima cashback <span class="sub">(klik baris untuk filter Member ID)</span></h2>
 <div class="t"><table id="tr"></table></div>
@@ -92,7 +94,7 @@ const ISSUE=[20261219,20261220,20261224,20261225,20261226,20261227];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
-let V=[],T=[];
+let V=[],T=[],editing=null,CONTACTS={};try{CONTACTS=JSON.parse(localStorage.getItem("azko_contacts")||"{}")}catch(e){}
 function parseTotal(s){s=String(s||"").trim();const neg=s.includes("-");const n=parseInt(s.replace(/\D/g,""),10);return isNaN(n)?0:(neg?-n:n)}
 function parseDate(s){const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return{y,m:+m[1],d:+m[2],ymd:y*10000+ +m[1]*100+ +m[2]}}
 const fd=x=>String(x.d).padStart(2,"0")+"/"+String(x.m).padStart(2,"0")+"/"+x.y;
@@ -110,19 +112,19 @@ function compute(rows){
 function filt(){
  const d1=$("d1").value.replace(/-/g,""),d2=$("d2").value.replace(/-/g,""),st=$("st").value,m=$("mid").value.trim().toLowerCase(),q=$("q").value.trim().toLowerCase();
  return V.filter(v=>{const s=v.use?"Sudah digunakan":"Belum digunakan",y=v.tx.date.ymd;
-  return(!d1||y>=+d1)&&(!d2||y<=+d2)&&(!st||s===st)&&(!m||v.tx.card.toLowerCase().includes(m))&&(!q||v.tx.name.toLowerCase().includes(q)||v.tx.id.toLowerCase().includes(q)||(v.use&&v.use.id.toLowerCase().includes(q)))})}
+  return(!d1||y>=+d1)&&(!d2||y<=+d2)&&(!st||s===st)&&(!m||v.tx.card.toLowerCase().includes(m))&&(!q||v.tx.name.toLowerCase().includes(q)||CT(v).name.toLowerCase().includes(q)||CT(v).phone.includes(q)||v.tx.id.toLowerCase().includes(q)||(v.use&&v.use.id.toLowerCase().includes(q)))})}
 function render(){
  const F=filt(),u=F.filter(v=>v.use).length,nu=F.length-u,pct=F.length?u/F.length*100:0,sum=a=>a.reduce((s,v)=>s+v.amt,0);
  const D1=$("d1").value.replace(/-/g,""),D2=$("d2").value.replace(/-/g,"");const nm=T.filter(t=>!t.member&&ISSUE.includes(t.date.ymd)&&t.total>=TIERS[TIERS.length-1][0]&&(!D1||t.date.ymd>=+D1)&&(!D2||t.date.ymd<=+D2)).length;
  $("fs").textContent="Menampilkan "+F.length+" dari "+V.length+" voucher"+(F.length<V.length?" (filter aktif)":"");
- $("kpi").innerHTML=[["Transaksi penerbitan voucher",F.length,""],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher diterbitkan",rp(sum(F)),F.length+" voucher"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
- const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
+ $("kpi").innerHTML=[["Voucher diterbitkan",rp(sum(F)),F.length+" voucher diterbitkan"],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div><span>'+u+' dari '+F.length+' voucher (jumlah, bukan nominal)</span>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
+ const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:(CONTACTS[v.tx.card]||{}).name||v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
  const G=Object.values(g).sort((a,b)=>b.amt-a.amt);
  $("tr").innerHTML="<tr><th>Member ID</th><th>Nama</th><th class=n>Voucher</th><th class=n>Total cashback</th><th class=n>Sudah digunakan</th><th class=n>Belum digunakan</th><th class=n>Sisa nominal</th></tr>"+(G.map(x=>'<tr class="cl" data-c="'+esc(x.card)+'"><td>'+esc(x.card)+"</td><td>"+esc(x.name||"-")+'</td><td class=n>'+x.n+'</td><td class=n>'+rp(x.amt)+'</td><td class=n>'+x.u+'</td><td class=n>'+(x.n-x.u)+'</td><td class=n>'+rp(x.amt-x.ua)+"</td></tr>").join("")||'<tr><td colspan=7>Tidak ada data</td></tr>');
- $("td").innerHTML="<tr><th>Tgl terbit</th><th>Receipt terbit</th><th>Member ID</th><th>Nama</th><th class=n>Belanja</th><th class=n>Voucher</th><th class=n>Min. pakai</th><th>Status</th><th>Tgl pakai</th><th>Receipt pakai</th><th class=n>Transaksi pakai</th></tr>"+(F.map(v=>'<tr><td>'+fd(v.tx.date)+"</td><td>"+esc(v.tx.id)+"</td><td>"+esc(v.tx.card)+"</td><td>"+esc(v.tx.name||"-")+'</td><td class=n>'+rp(v.tx.total)+'</td><td class=n>'+rp(v.amt)+'</td><td class=n>'+rp(v.min)+'</td><td><span class="p '+(v.use?"ok":"no")+'">'+(v.use?"Sudah digunakan":"Belum digunakan")+"</span></td><td>"+(v.use?fd(v.use.date):"-")+"</td><td>"+(v.use?esc(v.use.id):"-")+'</td><td class=n>'+(v.use?rp(v.use.total):"-")+"</td></tr>").join("")||'<tr><td colspan=11>Tidak ada data</td></tr>');
+ $("td").innerHTML="<tr><th>Tgl terbit</th><th>Receipt terbit</th><th>Member ID</th><th>Nama (follow up)</th><th>No HP</th><th class=n>Belanja</th><th class=n>Voucher</th><th class=n>Min. pakai</th><th>Status</th><th>Tgl pakai</th><th>Receipt pakai</th><th class=n>Transaksi pakai</th><th>Aksi</th></tr>"+(F.map(v=>'<tr><td>'+fd(v.tx.date)+"</td><td>"+esc(v.tx.id)+"</td><td>"+esc(v.tx.card)+"</td>"+nameCells(v)+'<td class=n>'+rp(v.tx.total)+'</td><td class=n>'+rp(v.amt)+'</td><td class=n>'+rp(v.min)+'</td><td><span class="p '+(v.use?"ok":"no")+'">'+(v.use?"Sudah digunakan":"Belum digunakan")+"</span></td><td>"+(v.use?fd(v.use.date):"-")+"</td><td>"+(v.use?esc(v.use.id):"-")+'</td><td class=n>'+(v.use?rp(v.use.total):"-")+"</td>"+actCell(v)+"</tr>").join("")||'<tr><td colspan=13>Tidak ada data</td></tr>');
 }
 function msg(t){const m=$("msg");m.style.display=t?"block":"none";m.textContent=t||""}
-function done(rows,src){compute(rows);render();msg("");$("sync").textContent="Sinkron terakhir: "+new Date().toLocaleString("id-ID")+" · "+src+" · "+T.length+" transaksi"}
+function done(rows,src){compute(rows);if(!editing){render();msg("")}$("sync").textContent="Sinkron terakhir: "+new Date().toLocaleString("id-ID")+" · "+src+" · "+T.length+" transaksi"}
 function pickValues(r){let v=r&&(r.payload&&r.payload.values||r.structuredContent&&r.structuredContent.values);if(!v&&r&&r.content){for(const b of r.content){if(b.type==="text"){try{const j=JSON.parse(b.text);if(j.values){v=j.values;break}}catch(e){}}}}return v}
 let busy=false;
 async function load(manual){
@@ -148,6 +150,10 @@ $("go").onclick=()=>{if(setLink($("lk").value.trim())){$("lk").value="";$("pn").
 $("lk").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("rf").onclick=()=>load(true);
 document.querySelector(".f").addEventListener("input",()=>render());document.querySelector(".f").addEventListener("change",()=>render());document.querySelector(".f").addEventListener("keyup",()=>render());
+function CT(v){return CONTACTS[v.tx.card]||{name:"",phone:""}}
+function nameCells(v){const c=CT(v);if(editing===v.tx.card)return '<td><input id="en" value="'+esc(c.name||v.tx.name)+'" placeholder="Nama customer" style="min-width:150px"></td><td><input id="eh" value="'+esc(c.phone)+'" placeholder="08xxxxxxxxxx" inputmode="tel" style="min-width:130px"></td>';return"<td>"+esc(c.name||v.tx.name||"-")+"</td><td>"+esc(c.phone||"-")+"</td>"}
+function actCell(v){const k=esc(v.tx.card),c=CT(v);if(editing===v.tx.card)return '<td><button data-a="save" data-c="'+k+'">Simpan</button> <button class="g" data-a="cancel">Batal</button></td>';let w="";if(c.phone){let d=c.phone.replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);w=' <a href="https://wa.me/'+d+'" target="_blank" rel="noopener noreferrer">WA</a>'}return '<td><button class="g" data-a="edit" data-c="'+k+'">Edit</button>'+w+"</td>"}
+$("td").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,c=b.dataset.c;if(a==="edit"){editing=c;render()}else if(a==="cancel"){editing=null;render()}else if(a==="save"){const n=$("en").value.trim(),h=$("eh").value.trim();if(h&&h.replace(/\D/g,"").length<8){msg("No HP tidak valid (minimal 8 angka).");return}CONTACTS[c]={name:n,phone:h};try{localStorage.setItem("azko_contacts",JSON.stringify(CONTACTS))}catch(x){}editing=null;msg("");render()}});
 $("rs").onclick=()=>{["d1","d2","st","mid","q"].forEach(i=>$(i).value="");render()};
 $("tr").addEventListener("click",e=>{const r=e.target.closest("tr.cl");if(r){$("mid").value=r.dataset.c;render()}});
 render();load();setInterval(load,10000);
