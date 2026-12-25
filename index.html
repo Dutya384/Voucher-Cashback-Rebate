@@ -99,8 +99,9 @@ function parseTotal(s){s=String(s||"").trim();const neg=s.includes("-");const n=
 function parseDate(s){const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return{y,m:+m[1],d:+m[2],ymd:y*10000+ +m[1]*100+ +m[2]}}
 const fd=x=>String(x.d).padStart(2,"0")+"/"+String(x.m).padStart(2,"0")+"/"+x.y;
 function compute(rows){
- T=rows.map(r=>{const d=parseDate(r[1]);if(!d)return null;const card=String(r[3]||"").trim(),seq=parseInt(String(r[2]||"").split(".").pop(),10)||0;
-  return{id:r[2],date:d,card,member:card!==""&&card!=="0",name:(r[4]||"").trim(),total:parseTotal(r[7]),key:Date.UTC(d.y,d.m-1,d.d)+seq}}).filter(t=>t&&t.id&&t.total>0);
+ let H={d:1,r:2,c:3,n:4,p:-1,t:7};const hi=rows.findIndex(r=>r.some(x=>/^\s*receipt/i.test(String(x))));if(hi>=0){const f=re=>rows[hi].findIndex(x=>re.test(String(x)));const N={d:f(/^\s*date/i),r:f(/receipt/i),c:f(/card/i),n:f(/customer/i),p:f(/hp|phone|telp/i),t:f(/^\s*total/i)};for(const k in N)if(N[k]>=0)H[k]=N[k]}
+ T=rows.map(r=>{const d=parseDate(r[H.d]);if(!d)return null;const card=String(r[H.c]||"").trim(),seq=parseInt(String(r[H.r]||"").split(".").pop(),10)||0;
+  return{id:r[H.r],date:d,card,member:card!==""&&card!=="0",name:String(r[H.n]||"").trim(),phone:H.p>=0?String(r[H.p]||"").trim():"",total:parseTotal(r[H.t]),key:Date.UTC(d.y,d.m-1,d.d)+seq}}).filter(t=>t&&t.id&&t.total>0);
  V=[];T.forEach(t=>{if(!t.member||!ISSUE.includes(t.date.ymd))return;const tr=TIERS.find(x=>t.total>=x[0]);if(tr)V.push({tx:t,amt:tr[1],min:tr[2],use:null})});
  V.sort((a,b)=>a.tx.key-b.tx.key);const seen=new Set();V=V.filter(v=>seen.has(v.tx.card)?false:(seen.add(v.tx.card),true));
  const used=new Set();
@@ -136,7 +137,7 @@ async function load(manual){
   if(rows){done(rows,"Google Sheets (langsung)");busy=false;$("rf").disabled=false;$("rf").textContent="↻ Refresh data";return}
   const mcp=await claude.use("mcp");
   if(!mcp)throw new Error("Konektor Google Sheets tidak tersedia di tampilan ini.");
-  const r=await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:"A1:H20000"},{cache:false});
+  const r=await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:"A1:Z20000"},{cache:false});
   const v=pickValues(r);if(!v)throw new Error("Format data tidak dikenali.");
   done(v,"Google Sheets");
  }catch(e){msg("Gagal membaca Google Sheets: "+(e&&e.message||e)+". Pastikan Google Sheets dibagikan sebagai \"Siapa saja yang memiliki link\" (Viewer), atau periksa link spreadsheet.")}
@@ -150,7 +151,7 @@ $("go").onclick=()=>{if(setLink($("lk").value.trim())){$("lk").value="";$("pn").
 $("lk").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("rf").onclick=()=>load(true);
 document.querySelector(".f").addEventListener("input",()=>render());document.querySelector(".f").addEventListener("change",()=>render());document.querySelector(".f").addEventListener("keyup",()=>render());
-function CT(v){return CONTACTS[v.tx.card]||{name:"",phone:""}}
+function CT(v){const c=CONTACTS[v.tx.card]||{};return{name:c.name||"",phone:c.phone||v.tx.phone||""}}
 function nameCells(v){const c=CT(v);if(editing===v.tx.card)return '<td><input id="en" value="'+esc(c.name||v.tx.name)+'" placeholder="Nama customer" style="min-width:150px"></td><td><input id="eh" value="'+esc(c.phone)+'" placeholder="08xxxxxxxxxx" inputmode="tel" style="min-width:130px"></td>';return"<td>"+esc(c.name||v.tx.name||"-")+"</td><td>"+esc(c.phone||"-")+"</td>"}
 function actCell(v){const k=esc(v.tx.card),c=CT(v);if(editing===v.tx.card)return '<td><button data-a="save" data-c="'+k+'">Simpan</button> <button class="g" data-a="cancel">Batal</button></td>';let w="";if(c.phone){let d=c.phone.replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);w=' <a href="https://wa.me/'+d+'" target="_blank" rel="noopener noreferrer">WA</a>'}return '<td><button class="g" data-a="edit" data-c="'+k+'">Edit</button>'+w+"</td>"}
 $("td").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,c=b.dataset.c;if(a==="edit"){editing=c;render()}else if(a==="cancel"){editing=null;render()}else if(a==="save"){const n=$("en").value.trim(),h=$("eh").value.trim();if(h&&h.replace(/\D/g,"").length<8){msg("No HP tidak valid (minimal 8 angka).");return}CONTACTS[c]={name:n,phone:h};try{localStorage.setItem("azko_contacts",JSON.stringify(CONTACTS))}catch(x){}editing=null;msg("");render()}});
