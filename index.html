@@ -60,6 +60,14 @@ header #rf{background:#c9a24d;color:#14213d;border-color:#c9a24d}
 h2{border-left:4px solid #c9a24d;font-family:Georgia,"Times New Roman",serif}
 .k .c:nth-child(1){--a:#2f7f84}.k .c:nth-child(2){--a:#3f68a8}.k .c:nth-child(3){--a:#2e8b62}.k .c:nth-child(4){--a:#8a6a32}.k .c:nth-child(5){--a:#c07a2a}.k .c:nth-child(6){--a:#b8903a}.k .c:nth-child(7){--a:#9c3340}
 td button{padding:4px 10px;font-size:12px}td a{color:var(--pri);font-weight:600;margin-left:6px}td input{padding:5px 8px}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-height:560px;overflow:auto;padding:4px 2px}
+.pc{background:var(--card);border:1px solid var(--bd);border-top:4px solid #c9a24d;border-radius:14px;padding:14px;cursor:pointer;box-shadow:0 2px 8px rgba(20,30,60,.07);transition:transform .15s,box-shadow .15s}
+.pc:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(20,30,60,.14)}
+.pc.ok{border-top-color:#2e8b62}.pc.no{border-top-color:#c07a2a}
+.pc .av{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0a1428,#1f3a68);color:#f1d99b;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700;font-size:17px}
+.pc .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc .id{font-size:11px;color:var(--mut);word-break:break-all}
+.pc .st{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
+.pc .amt{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:var(--pri);margin-top:2px}
 </style>
 </head>
 <body>
@@ -83,8 +91,8 @@ td button{padding:4px 10px;font-size:12px}td a{color:var(--pri);font-weight:600;
 <div id="fs" class="sub" style="margin:10px 0"></div>
 <h2>Detail penerbitan &amp; penggunaan voucher <span class="sub">(Nama &amp; No HP bisa diedit, tersimpan di browser ini)</span></h2>
 <div class="t"><table id="td"></table></div>
-<h2>Pelanggan penerima cashback <span class="sub">(klik baris untuk filter Member ID)</span></h2>
-<div class="t"><table id="tr"></table></div>
+<h2>Pelanggan penerima cashback <span class="sub">(klik kartu untuk filter Member ID)</span></h2>
+<div id="tr" class="cg"></div><table id="trx" hidden></table>
 <p class="note">Aturan: 1 Member ID hanya mendapat 1 voucher, dari transaksi paling awal yang memenuhi syarat pada 19–20 &amp; 24–27 Des 2026 (Card ID kosong/0 = Tanpa Member). Transaksi penggunaan voucher tidak menerbitkan voucher baru. Penggunaan: transaksi berikutnya, Card ID sama, memenuhi minimal transaksi, 19 Des 2026 – 10 Jan 2027, satu transaksi untuk satu voucher. Urutan transaksi pada hari yang sama memakai nomor urut receipt. Data sumber tidak diubah.</p>
 </div>
 <script>
@@ -121,7 +129,8 @@ function render(){
  $("kpi").innerHTML=[["Voucher diterbitkan",rp(sum(F)),F.length+" voucher diterbitkan"],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div><span>'+u+' dari '+F.length+' voucher (jumlah, bukan nominal)</span>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
  const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:(CONTACTS[v.tx.card]||{}).name||v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
  const G=Object.values(g).sort((a,b)=>b.amt-a.amt);
- $("tr").innerHTML="<tr><th>Member ID</th><th>Nama</th><th class=n>Voucher</th><th class=n>Total cashback</th><th class=n>Sudah digunakan</th><th class=n>Belum digunakan</th><th class=n>Sisa nominal</th></tr>"+(G.map(x=>'<tr class="cl" data-c="'+esc(x.card)+'"><td>'+esc(x.card)+"</td><td>"+esc(x.name||"-")+'</td><td class=n>'+x.n+'</td><td class=n>'+rp(x.amt)+'</td><td class=n>'+x.u+'</td><td class=n>'+(x.n-x.u)+'</td><td class=n>'+rp(x.amt-x.ua)+"</td></tr>").join("")||'<tr><td colspan=7>Tidak ada data</td></tr>');
+ $("trx").innerHTML="<tr><th>Member ID</th><th>Nama</th><th class=n>Voucher</th><th class=n>Total cashback</th><th class=n>Sudah digunakan</th><th class=n>Belum digunakan</th><th class=n>Sisa nominal</th></tr>"+(G.map(x=>'<tr class="cl" data-c="'+esc(x.card)+'"><td>'+esc(x.card)+"</td><td>"+esc(x.name||"-")+'</td><td class=n>'+x.n+'</td><td class=n>'+rp(x.amt)+'</td><td class=n>'+x.u+'</td><td class=n>'+(x.n-x.u)+'</td><td class=n>'+rp(x.amt-x.ua)+"</td></tr>").join("")||'<tr><td colspan=7>Tidak ada data</td></tr>');
+ renderCards(G);
  $("td").innerHTML="<tr><th>Tgl terbit</th><th>Receipt terbit</th><th>Member ID</th><th>Nama (follow up)</th><th>No HP</th><th class=n>Belanja</th><th class=n>Voucher</th><th class=n>Min. pakai</th><th>Status</th><th>Tgl pakai</th><th>Receipt pakai</th><th class=n>Transaksi pakai</th><th>Aksi</th></tr>"+(F.map(v=>'<tr><td>'+fd(v.tx.date)+"</td><td>"+esc(v.tx.id)+"</td><td>"+esc(v.tx.card)+"</td>"+nameCells(v)+'<td class=n>'+rp(v.tx.total)+'</td><td class=n>'+rp(v.amt)+'</td><td class=n>'+rp(v.min)+'</td><td><span class="p '+(v.use?"ok":"no")+'">'+(v.use?"Sudah digunakan":"Belum digunakan")+"</span></td><td>"+(v.use?fd(v.use.date):"-")+"</td><td>"+(v.use?esc(v.use.id):"-")+'</td><td class=n>'+(v.use?rp(v.use.total):"-")+"</td>"+actCell(v)+"</tr>").join("")||'<tr><td colspan=13>Tidak ada data</td></tr>');
 }
 function msg(t){const m=$("msg");m.style.display=t?"block":"none";m.textContent=t||""}
@@ -155,8 +164,9 @@ function CT(v){const c=CONTACTS[v.tx.card]||{};return{name:c.name||"",phone:c.ph
 function nameCells(v){const c=CT(v);if(editing===v.tx.card)return '<td><input id="en" value="'+esc(c.name||v.tx.name)+'" placeholder="Nama customer" style="min-width:150px"></td><td><input id="eh" value="'+esc(c.phone)+'" placeholder="08xxxxxxxxxx" inputmode="tel" style="min-width:130px"></td>';return"<td>"+esc(c.name||v.tx.name||"-")+"</td><td>"+esc(c.phone||"-")+"</td>"}
 function actCell(v){const k=esc(v.tx.card),c=CT(v);if(editing===v.tx.card)return '<td><button data-a="save" data-c="'+k+'">Simpan</button> <button class="g" data-a="cancel">Batal</button></td>';let w="";if(c.phone){let d=c.phone.replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);w=' <a href="https://wa.me/'+d+'" target="_blank" rel="noopener noreferrer">WA</a>'}return '<td><button class="g" data-a="edit" data-c="'+k+'">Edit</button>'+w+"</td>"}
 $("td").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,c=b.dataset.c;if(a==="edit"){editing=c;render()}else if(a==="cancel"){editing=null;render()}else if(a==="save"){const n=$("en").value.trim(),h=$("eh").value.trim();if(h&&h.replace(/\D/g,"").length<8){msg("No HP tidak valid (minimal 8 angka).");return}CONTACTS[c]={name:n,phone:h};try{localStorage.setItem("azko_contacts",JSON.stringify(CONTACTS))}catch(x){}editing=null;msg("");render()}});
+function renderCards(G){$("tr").innerHTML=G.map(x=>{const v=V.find(z=>z.tx.card===x.card),ph=v?CT(v).phone:"",dn=x.u===x.n,ini=(x.name||"#").trim().charAt(0).toUpperCase()||"#";return '<div class="pc '+(dn?"ok":"no")+'" data-c="'+esc(x.card)+'"><div style="display:flex;gap:10px;align-items:center"><div class="av">'+esc(ini)+'</div><div style="min-width:0"><div class="nm">'+esc(x.name||"Customer")+'</div><div class="id">'+esc(x.card)+(ph?" · "+esc(ph):"")+'</div></div></div><div class="st"><span>Total cashback</span><span class="p '+(dn?"ok":"no")+'">'+(dn?"Sudah digunakan":"Belum digunakan")+'</span></div><div class="amt">'+rp(x.amt)+'</div><div class="st"><span>'+x.n+' voucher · '+x.u+' terpakai</span><span>Sisa '+rp(x.amt-x.ua)+'</span></div></div>'}).join("")||'<div class="sub">Tidak ada data</div>'}
 $("rs").onclick=()=>{["d1","d2","st","mid","q"].forEach(i=>$(i).value="");render()};
-$("tr").addEventListener("click",e=>{const r=e.target.closest("tr.cl");if(r){$("mid").value=r.dataset.c;render()}});
+$("tr").addEventListener("click",e=>{const r=e.target.closest(".pc");if(r){$("mid").value=r.dataset.c;render()}});
 render();load();setInterval(load,10000);
 </script>
 </body>
