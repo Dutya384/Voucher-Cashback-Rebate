@@ -69,6 +69,12 @@ td button{padding:4px 10px;font-size:12px}td a{color:var(--pri);font-weight:600;
 .pc .st{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
 .pc .amt{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:var(--pri);margin-top:2px}
 .wa{display:block;margin-top:10px;padding:6px;border-radius:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:600;font-size:12px;text-align:center}
+.clk{cursor:pointer}.clk:hover{box-shadow:0 8px 18px rgba(20,30,60,.14)!important}
+.k .c.open{grid-column:span 2}
+.k .c .hint{display:block;margin-top:4px;color:var(--pri);font-size:11px}
+.bdl{margin-top:10px;border-top:1px dashed var(--bd);padding-top:8px;font-size:12px;color:var(--tx)}
+.bd{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.bd.tot{border-top:1px solid var(--bd);margin-top:4px;padding-top:4px;font-weight:700}
+.k .c .bd span,.k .c .bd b{font-size:12px;color:var(--tx);display:inline;font-family:inherit;margin:0}
 </style>
 </head>
 <body>
@@ -105,7 +111,7 @@ const ISSUE=[20261219,20261220,20261224,20261225,20261226,20261227];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
-let V=[],T=[],editing=null,CONTACTS={};try{CONTACTS=JSON.parse(localStorage.getItem("azko_contacts")||"{}")}catch(e){}
+let V=[],T=[],editing=null,OPEN=null,CONTACTS={};try{CONTACTS=JSON.parse(localStorage.getItem("azko_contacts")||"{}")}catch(e){}
 function parseTotal(s){s=String(s||"").trim();const neg=s.includes("-");const n=parseInt(s.replace(/\D/g,""),10);return isNaN(n)?0:(neg?-n:n)}
 function parseDate(s){const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return{y,m:+m[1],d:+m[2],ymd:y*10000+ +m[1]*100+ +m[2]}}
 const fd=x=>String(x.d).padStart(2,"0")+"/"+String(x.m).padStart(2,"0")+"/"+x.y;
@@ -130,7 +136,9 @@ function render(){
  const F=filt(),u=F.filter(v=>v.use).length,nu=F.length-u,pct=F.length?u/F.length*100:0,sum=a=>a.reduce((s,v)=>s+v.amt,0);
  const D1=$("d1").value.replace(/-/g,""),D2=$("d2").value.replace(/-/g,"");const nm=T.filter(t=>!t.member&&ISSUE.includes(t.date.ymd)&&t.total>=TIERS[TIERS.length-1][0]&&(!D1||t.date.ymd>=+D1)&&(!D2||t.date.ymd<=+D2)).length;
  $("fs").textContent="Menampilkan "+F.length+" dari "+V.length+" voucher"+(F.length<V.length?" (filter aktif)":"");
- $("kpi").innerHTML=[["Voucher diterbitkan",rp(sum(F)),F.length+" voucher diterbitkan"],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div><span>'+u+' dari '+F.length+' voucher (jumlah, bukan nominal)</span>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span></div>').join("");
+ const bdf=a=>{const r=TIERS.slice().reverse().map(t=>{const n=a.filter(v=>v.amt===t[1]).length;return n?'<div class="bd"><span>'+rp(t[1])+'</span><b>'+n+' voucher</b><span>'+rp(n*t[1])+'</span></div>':""}).join("");return '<div class="bdl">'+(r||'<div class="bd"><span>Belum ada voucher</span></div>')+(a.length?'<div class="bd tot"><span>Total</span><b>'+a.length+' voucher</b><span>'+rp(a.reduce((s,v)=>s+v.amt,0))+'</span></div>':"")+'</div>'};
+ const BD={"Voucher sudah digunakan":bdf(F.filter(v=>v.use)),"Voucher belum digunakan":bdf(F.filter(v=>!v.use))};
+ $("kpi").innerHTML=[["Voucher diterbitkan",rp(sum(F)),F.length+" voucher diterbitkan"],["Total transaksi belanja untuk dapat cashback",rp(F.reduce((s,v)=>s+v.tx.total,0)),"dari "+F.length+" transaksi penerbit"],["Voucher sudah digunakan",u,rp(sum(F.filter(v=>v.use)))],["Total belanja pakai voucher",rp(F.reduce((s,v)=>s+(v.use?v.use.total:0),0)),"dari "+u+" transaksi penggunaan"],["Voucher belum digunakan",nu,rp(sum(F.filter(v=>!v.use)))],["Persentase penggunaan",pct.toFixed(1)+"%",'<div class="bar"><i style="width:'+pct+'%"></i></div><span>'+u+' dari '+F.length+' voucher (jumlah, bukan nominal)</span>'],["Transaksi tanpa member",nm,"memenuhi syarat, tidak berhak cashback"]].map(k=>'<div class="c'+(BD[k[0]]?" clk":"")+(OPEN===k[0]?" open":"")+'" data-k="'+esc(k[0])+'"><span>'+k[0]+'</span><b>'+esc(k[1])+'</b><span>'+(k[2].startsWith("<")?k[2]:esc(k[2]))+'</span>'+(BD[k[0]]?(OPEN===k[0]?BD[k[0]]:'<span class="hint">▾ klik untuk rincian per nominal</span>'):"")+'</div>').join("");
  const g={};F.forEach(v=>{const x=g[v.tx.card]||(g[v.tx.card]={card:v.tx.card,name:(CONTACTS[v.tx.card]||{}).name||v.tx.name,n:0,amt:0,u:0,ua:0});x.n++;x.amt+=v.amt;if(v.use){x.u++;x.ua+=v.amt}});
  const G=Object.values(g).sort((a,b)=>b.amt-a.amt);
  $("trx").innerHTML="<tr><th>Member ID</th><th>Nama</th><th class=n>Voucher</th><th class=n>Total cashback</th><th class=n>Sudah digunakan</th><th class=n>Belum digunakan</th><th class=n>Sisa nominal</th></tr>"+(G.map(x=>'<tr class="cl" data-c="'+esc(x.card)+'"><td>'+esc(x.card)+"</td><td>"+esc(x.name||"-")+'</td><td class=n>'+x.n+'</td><td class=n>'+rp(x.amt)+'</td><td class=n>'+x.u+'</td><td class=n>'+(x.n-x.u)+'</td><td class=n>'+rp(x.amt-x.ua)+"</td></tr>").join("")||'<tr><td colspan=7>Tidak ada data</td></tr>');
@@ -180,6 +188,7 @@ $("rdr").onclick=()=>{$("rd1").value="";$("rd2").value="";renderReport()};
 $("rp").onclick=()=>{const p=$("rpp");p.style.display=p.style.display==="none"?"block":"none";renderReport()};
 $("rpc").onclick=async()=>{const t=reportText();try{await navigator.clipboard.writeText(t);$("rpc").textContent="Tersalin ✓"}catch(e){const r=document.createRange();r.selectNodeContents($("rpt"));const g=getSelection();g.removeAllRanges();g.addRange(r);$("rpc").textContent="Teks terpilih, salin dengan Ctrl+C"}setTimeout(()=>$("rpc").textContent="Salin report",2500)};
 function waUrl(v,ph){let d=String(ph).replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;const c=CT(v);let t="";if(!v.use)t="?text="+encodeURIComponent("Halo Kak "+(c.name||v.tx.name||"Customer")+", terima kasih sudah berbelanja di AZko Asia Plaza Tasikmalaya. Kakak mendapat voucher cashback "+rp(v.amt)+" yang bisa digunakan dengan minimal belanja "+rp(v.min)+" hingga 10 Januari 2027. Ditunggu kunjungannya ya, Kak. Terima kasih \u{1F64F}");return "https://wa.me/"+d+t}
+$("kpi").addEventListener("click",e=>{const c=e.target.closest(".c.clk");if(!c)return;const k=c.dataset.k;OPEN=OPEN===k?null:k;render()});
 $("rs").onclick=()=>{["d1","d2","st","mid","pic","q"].forEach(i=>$(i).value="");render()};
 $("tr").addEventListener("click",e=>{if(e.target.closest("a"))return;const r=e.target.closest(".pc");if(r){$("mid").value=r.dataset.c;render()}});
 render();load();setInterval(load,10000);
